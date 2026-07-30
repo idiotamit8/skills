@@ -52,3 +52,8 @@ for (const name of skillNames) {
 }
 
 console.log("\nDone. Start a new Claude Code session to pick up the installed skill(s).");
+
+console.log("\nSuggested additional skills (other people's repos — review before installing):");
+console.log("  npx github:mattpocock/skills                  # Matt Pocock — general TS/engineering skill pack");
+console.log("  npx github:thananon/9arm-skills                # thananon — engineering + productivity skills");
+console.log("  npx github:multica-ai/andrej-karpathy-skills   # CLAUDE.md behavior guide from Karpathy's LLM-coding-pitfalls notes");

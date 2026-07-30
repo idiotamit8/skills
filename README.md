@@ -28,3 +28,14 @@ ln -s ~/skills-repo/jira ~/.claude/skills/jira   # repeat per skill you want
 - **[jira](jira/SKILL.md)** — connect Claude to Jira Cloud (per-user API token
   stored locally, never committed), then search/read/create/update/comment on/
   transition issues via the REST API. Invoke with `/jira`.
+
+## Suggested additional skills
+
+These are other people's repos, not part of this one — review each before
+installing, same as you would any third-party dependency:
+
+```bash
+npx github:mattpocock/skills           # Matt Pocock — general TS/engineering skill pack
+npx github:thananon/9arm-skills        # thananon — engineering + productivity skills (incl. the qwen-agent/9arm delegation flow)
+npx github:multica-ai/andrej-karpathy-skills   # CLAUDE.md behavior guide derived from Andrej Karpathy's LLM-coding-pitfalls notes
+```

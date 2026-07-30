@@ -4,16 +4,25 @@ Personal collection of Claude Code skills, published for reuse.
 
 ## Installing
 
-Fastest way — installs every skill in this repo, no clone needed:
+Recommended — via [`skills`](https://github.com/vercel-labs/skills), the
+shared agent-skills CLI (works for Claude Code, Cursor, and 70+ other agents;
+also supports `list`/`update`/`remove`):
+
+```bash
+npx skills add idiotamit8/skills
+```
+
+Alternative — this repo's own installer (Claude Code only, no extra
+dependency beyond Node): symlinks each `<name>/SKILL.md` folder straight into
+`~/.claude/skills/`. Safe to rerun: no-ops if already installed, and backs up
+(never deletes) anything unexpected already at that path.
 
 ```bash
 npx github:idiotamit8/skills
 ```
 
-This symlinks each `<name>/SKILL.md` folder into `~/.claude/skills/`. Safe to
-rerun: it no-ops if already installed, and backs up (never deletes) anything
-unexpected already at that path. Start a new Claude Code session afterwards
-to pick up the installed skill(s).
+Either way, start a new Claude Code session afterwards to pick up the
+installed skill(s).
 
 Manual alternative — each top-level folder is a self-contained skill
 (`<name>/SKILL.md` + optional `scripts/`):
@@ -35,7 +44,7 @@ These are other people's repos, not part of this one — review each before
 installing, same as you would any third-party dependency:
 
 ```bash
-npx github:mattpocock/skills           # Matt Pocock — general TS/engineering skill pack
-npx github:thananon/9arm-skills        # thananon — engineering + productivity skills (incl. the qwen-agent/9arm delegation flow)
-npx github:multica-ai/andrej-karpathy-skills   # CLAUDE.md behavior guide derived from Andrej Karpathy's LLM-coding-pitfalls notes
+npx skills add mattpocock/skills           # Matt Pocock — general TS/engineering skill pack
+npx skills add thananon/9arm-skills        # thananon — engineering + productivity skills (incl. the qwen-agent/9arm delegation flow)
+npx skills add multica-ai/andrej-karpathy-skills   # CLAUDE.md behavior guide derived from Andrej Karpathy's LLM-coding-pitfalls notes
 ```

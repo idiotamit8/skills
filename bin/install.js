@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Symlinks every <name>/SKILL.md folder in this repo into ~/.claude/skills/.
 // Run via: npx github:idiotamit8/skills
+// (Alternative: `npx skills add idiotamit8/skills` — the shared vercel-labs/skills
+// CLI, which also works for non-Claude agents and supports list/update/remove.)
 
 const fs = require("fs");
 const path = require("path");
@@ -54,6 +56,6 @@ for (const name of skillNames) {
 console.log("\nDone. Start a new Claude Code session to pick up the installed skill(s).");
 
 console.log("\nSuggested additional skills (other people's repos — review before installing):");
-console.log("  npx github:mattpocock/skills                  # Matt Pocock — general TS/engineering skill pack");
-console.log("  npx github:thananon/9arm-skills                # thananon — engineering + productivity skills");
-console.log("  npx github:multica-ai/andrej-karpathy-skills   # CLAUDE.md behavior guide from Karpathy's LLM-coding-pitfalls notes");
+console.log("  npx skills add mattpocock/skills                  # Matt Pocock — general TS/engineering skill pack");
+console.log("  npx skills add thananon/9arm-skills                # thananon — engineering + productivity skills");
+console.log("  npx skills add multica-ai/andrej-karpathy-skills   # CLAUDE.md behavior guide from Karpathy's LLM-coding-pitfalls notes");

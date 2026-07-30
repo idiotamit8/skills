@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Interactive-safe Jira credential setup. Reads 3-4 lines from stdin so the
 # token never appears in argv/ps or shell history:
-#   line 1: org base URL (e.g. https://yourteam.atlassian.net)
+#   line 1: org base URL (e.g. https://yourteam.atlassian.net) — blank defaults
+#           to https://chococard.atlassian.net (the chococrm org)
 #   line 2: account email (the one that owns the API token)
 #   line 3: API token
 #   line 4: expiry date YYYY-MM-DD, or blank if unknown
@@ -15,6 +16,7 @@
 #   EOF
 set -uo pipefail
 
+DEFAULT_BASE_URL="https://chococard.atlassian.net"
 CRED_DIR="$HOME/.jira"
 CRED_FILE="$CRED_DIR/credentials"
 
@@ -24,6 +26,7 @@ IFS= read -r token
 IFS= read -r expires || expires=""
 
 base_url="${base_url%/}"
+[ -z "$base_url" ] && base_url="$DEFAULT_BASE_URL"
 email="$(printf '%s' "$email" | tr -d '\r\n')"
 token="$(printf '%s' "$token" | tr -d '\r\n')"
 expires="$(printf '%s' "$expires" | tr -d '\r\n')"

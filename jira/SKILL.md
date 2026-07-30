@@ -1,6 +1,6 @@
 ---
 name: jira
-description: Use when the user wants to connect Claude to Jira Cloud, set up or refresh a Jira API token, or search/read/create/update/comment on/transition Jira issues via the REST API. Triggers include "/jira", "connect to Jira", "set up Jira", "my Jira token expired", 401 from a Jira call, or any request to query/bulk-edit Jira issues.
+description: Use when the user wants to connect Claude to Jira Cloud, set up or refresh a Jira API token, open/create a Jira card, or search/read/update/comment on/transition Jira issues via the REST API. Triggers include "/jira", "connect to Jira", "set up Jira", "open a card/ticket", "my Jira token expired", 401 from a Jira call, or any request to query/bulk-edit Jira issues.
 ---
 
 # Jira
@@ -14,7 +14,10 @@ covers every project on this machine.
 If `~/.jira/credentials` doesn't exist yet, or `jira_env.sh` reports 401/expired,
 walk the user through setup **conversationally** — don't just dump a script at them:
 
-1. Ask for their **org base URL** (e.g. `https://yourteam.atlassian.net`).
+1. Ask for their **org base URL** — suggest `https://chococard.atlassian.net`
+   (the chococrm org) as the default, but still let them confirm or override
+   it for a different org. Blank input to `jira_setup.sh` falls back to that
+   default automatically.
 2. Tell them to create a token at **https://id.atlassian.com/manage-profile/security/api-tokens**
    (log in with the Jira account they want to act as), then paste it here.
    Mention the token owner must be the same account they give as the email below —
@@ -67,6 +70,83 @@ Pass any curl args through it.
 Always pass `?notifyUsers=false` on bulk edits to avoid spamming watchers.
 Split unrelated field updates into separate PUTs so one rejected field
 doesn't block the others.
+
+## Opening a card (chococrm conventions)
+
+For chococrm (`chococard.atlassian.net`, project `BTIP` unless told otherwise),
+follow this field-by-field routine instead of the generic one-liner above.
+**Always show the full draft — summary, description, dates, priority — and
+get an explicit go-ahead before creating**, the same way you would before
+opening a GitHub issue: it's visible to the whole team and triggers
+notifications.
+
+| Field | Rule |
+|---|---|
+| **Start date** (`customfield_10427` on BTIP) | Default to today (card creation date). Don't ask unless the user wants to backdate it. |
+| **Due date** (`duedate`) | Ask the user. If they don't have one in mind, suggest one from scope (table below) and let them confirm/adjust. |
+| **Delivery date** (`customfield_10554` on BTIP) | Leave blank at creation — this is the user's to fill in later, never set it here. |
+| **Summary** | Before drafting, pull 3–5 recent summaries from the same project (`jira_search.sh 'project = BTIP ORDER BY created DESC' summary /tmp/recent.jsonl`, then read the file) to match the team's existing naming style — length, verb-first vs noun phrase, prefix conventions. Keep it short and action-oriented. |
+| **Description** | Structured, plain-language, see template below. |
+| **Priority** | Suggest from the impact/urgency table below, state the one-line reasoning, let the user confirm/override, then set it. Don't set it silently. |
+
+**Due-date suggestion by scope:**
+
+| Scope | Suggested due date |
+|---|---|
+| Tiny (typo, copy tweak, one-line config) | +1 business day |
+| Small (isolated bug fix, single endpoint/field) | +2–3 business days |
+| Medium (new feature in one service, multi-file) | +5 business days (~1 week) |
+| Large (cross-service, migration, multiple reviewers) | +10 business days (~2 weeks) |
+
+**Priority suggestion (impact × urgency):**
+
+| Situation | Priority |
+|---|---|
+| Production down, blocks all users, or data-loss risk | Highest |
+| Customer-visible bug with no workaround, or blocks a whole team | High |
+| Standard bug/feature, workaround exists | Medium |
+| Cosmetic or low-traffic-path issue | Low |
+| Nice-to-have, no urgency | Lowest |
+
+**Description template** — borrows **to-tickets**'s "what to build" +
+acceptance-criteria framing for Expected Result, and **management-talk**'s
+impact-first, plain-language, no-code-identifiers rule for Issue/Impact:
+
+- **Issue** — what's wrong or needed, in plain language (no stack traces, no file paths).
+- **Impact** — who/what is affected and how badly, in product/customer terms.
+- **Steps to Reproduce** — bugs only; a short numbered list, minimal repro.
+- **Proposed Improvement** — how to address it.
+- **Expected Result** — what "done" looks like, acceptance-criteria style.
+
+Build and create the card with `jira_create_card.sh`, which turns these plain
+sections into the Atlassian Document Format the API requires (no hand-rolled
+ADF JSON needed):
+
+```bash
+~/.agents/skills/jira/scripts/jira_create_card.sh <<'EOF'
+{
+  "project": "BTIP",
+  "issuetype": "Bug",
+  "summary": "Login button unresponsive on Safari 17",
+  "sections": {
+    "issue": "Clicking Login on Safari 17 does nothing; no network request fires.",
+    "impact": "Blocks all Safari 17 users from signing in (~15% of traffic).",
+    "reproduce": ["Open the app in Safari 17", "Click Login", "Observe no request fires and no error shows"],
+    "improvement": "Add a Safari-specific fallback for the button's click handler.",
+    "expected_result": "Clicking Login on Safari 17 triggers the auth request and redirects, same as Chrome/Firefox."
+  },
+  "start_date": "2026-07-31",
+  "start_date_field": "customfield_10427",
+  "due_date": "2026-08-03",
+  "priority": "High"
+}
+EOF
+```
+
+Omit `sections.reproduce` entirely for non-bug cards. Omit `delivery_date_field`
+(or leave off any `delivery_date` value) so delivery date stays blank. Field
+IDs above are BTIP's; for a different chococrm project, confirm with
+`jira.sh -s "$JIRA_BASE/rest/api/3/issue/createmeta?projectKeys=<KEY>&issuetypeNames=<TYPE>&expand=projects.issuetypes.fields"` first.
 
 ## Searching (JQL, paginated)
 

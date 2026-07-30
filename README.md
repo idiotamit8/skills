@@ -2,18 +2,26 @@
 
 Personal collection of Claude Code skills, published for reuse.
 
-## Installing a skill
+## Installing
 
-Each top-level folder is a self-contained skill (`<name>/SKILL.md` + optional
-`scripts/`). To install one for yourself:
+Fastest way — installs every skill in this repo, no clone needed:
 
 ```bash
-git clone <this-repo-url> ~/skills-repo
-ln -s ~/skills-repo/jira ~/.claude/skills/jira   # repeat per skill you want
+npx github:idiotamit8/skills
 ```
 
-Claude Code picks up any skill symlinked (or copied) into `~/.claude/skills/`.
-Restart Claude Code (or start a new session) after installing.
+This symlinks each `<name>/SKILL.md` folder into `~/.claude/skills/`. Safe to
+rerun: it no-ops if already installed, and backs up (never deletes) anything
+unexpected already at that path. Start a new Claude Code session afterwards
+to pick up the installed skill(s).
+
+Manual alternative — each top-level folder is a self-contained skill
+(`<name>/SKILL.md` + optional `scripts/`):
+
+```bash
+git clone https://github.com/idiotamit8/skills ~/skills-repo
+ln -s ~/skills-repo/jira ~/.claude/skills/jira   # repeat per skill you want
+```
 
 ## Available skills
 

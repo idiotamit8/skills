@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-# Create a Jira card from a structured JSON payload on stdin. Builds the
-# Atlassian Document Format (ADF) description from plain-text sections so
-# callers never hand-roll ADF JSON.
+# Create a Jira card from a structured JSON payload on stdin. Delegates ADF
+# description building to adf_build.py so nothing hand-rolls ADF JSON.
 #
 # Stdin contract (all text fields are plain strings, not ADF):
 # {
 #   "project": "BTIP",
-#   "issuetype": "Bug",
-#   "summary": "Short, action-oriented title",
+#   "issuetype": "Bug",             // or "Story" (multi-person) / "Task" (one-person)
+#   "summary": "[mkone-api], [Backend], [CR] Short, action-oriented title",
 #   "sections": {
 #     "issue": "What's wrong / what's needed, in plain language.",
 #     "impact": "Who/what is affected and how badly.",
@@ -34,23 +33,10 @@ cat > "$payload_file"
 
 fields_json="$(python3 -c '
 import json, sys
+sys.path.insert(0, sys.argv[2])
+from adf_build import build as build_adf
 
 payload = json.load(open(sys.argv[1]))
-
-def para(text):
-    return {"type": "paragraph", "content": [{"type": "text", "text": text}]}
-
-def heading(text):
-    return {"type": "heading", "attrs": {"level": 3}, "content": [{"type": "text", "text": text}]}
-
-def bullet_list(items):
-    return {
-        "type": "orderedList",
-        "attrs": {"order": 1},
-        "content": [
-            {"type": "listItem", "content": [para(item)]} for item in items
-        ],
-    }
 
 LABELS = [
     ("issue", "Issue"),
@@ -60,26 +46,22 @@ LABELS = [
     ("expected_result", "Expected Result"),
 ]
 
-sections = payload.get("sections", {})
-content = []
+raw_sections = payload.get("sections", {})
+sections = []
 for key, label in LABELS:
-    val = sections.get(key)
+    val = raw_sections.get(key)
     if not val:
         continue
-    content.append(heading(label))
     if key == "reproduce":
-        content.append(bullet_list(val))
+        sections.append({"heading": label, "list": val})
     else:
-        content.append(para(val))
-
-if not content:
-    content = [para("(no description provided)")]
+        sections.append({"heading": label, "text": val})
 
 fields = {
     "project": {"key": payload["project"]},
     "issuetype": {"name": payload.get("issuetype", "Task")},
     "summary": payload["summary"],
-    "description": {"type": "doc", "version": 1, "content": content},
+    "description": build_adf(sections),
 }
 
 start_field = payload.get("start_date_field")
@@ -101,7 +83,7 @@ if priority:
     fields["priority"] = {"name": priority}
 
 print(json.dumps({"fields": fields}))
-' "$payload_file")"
+' "$payload_file" "$DIR")"
 rc=$?
 rm -f "$payload_file"
 

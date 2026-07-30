@@ -1,6 +1,6 @@
 ---
 name: jira
-description: Use when the user wants to connect Claude to Jira Cloud, set up or refresh a Jira API token, open/create a Jira card, or search/read/update/comment on/transition Jira issues via the REST API. Triggers include "/jira", "connect to Jira", "set up Jira", "open a card/ticket", "my Jira token expired", 401 from a Jira call, or any request to query/bulk-edit Jira issues.
+description: Use when the user wants to connect Claude to Jira Cloud, set up or refresh a Jira API token, open/create a Jira card, or search/read/update/comment on/transition Jira issues via the REST API. Also use right after a coding task/debugging session has just been completed and verified, to suggest logging the session to Jira. Triggers include "/jira", "connect to Jira", "set up Jira", "open a card/ticket", "log this to jira", "my Jira token expired", 401 from a Jira call, or any request to query/bulk-edit Jira issues.
 ---
 
 # Jira
@@ -82,12 +82,30 @@ notifications.
 
 | Field | Rule |
 |---|---|
-| **Start date** (`customfield_10427` on BTIP) | Default to today (card creation date). Don't ask unless the user wants to backdate it. |
-| **Due date** (`duedate`) | Ask the user. If they don't have one in mind, suggest one from scope (table below) and let them confirm/adjust. |
+| **Issue type** | **Story** if the requirement needs multiple people/roles to complete; **Task** if it's one person's work, doable in one sitting. Ask if it's ambiguous which one applies. |
+| **Start date** (`customfield_10427` on BTIP) | Default to today (card creation date) — **unless** the summary/description names a specific date/timestamp/duration (see below), which wins. |
+| **Due date** (`duedate`) | Ask the user. If they don't have one in mind, suggest one from scope (table below) and let them confirm/adjust — **unless** the summary/description names a specific date/timestamp/duration, which wins over the suggestion. |
 | **Delivery date** (`customfield_10554` on BTIP) | Leave blank at creation — this is the user's to fill in later, never set it here. |
-| **Summary** | Before drafting, pull 3–5 recent summaries from the same project (`jira_search.sh 'project = BTIP ORDER BY created DESC' summary /tmp/recent.jsonl`, then read the file) to match the team's existing naming style — length, verb-first vs noun phrase, prefix conventions. Keep it short and action-oriented. |
+| **Summary** | Must start `[<app-name>], [<role>], [<scope>]` then a short description. See format below. |
 | **Description** | Structured, plain-language, see template below. |
 | **Priority** | Suggest from the impact/urgency table below, state the one-line reasoning, let the user confirm/override, then set it. Don't set it silently. |
+
+**Summary format:** `[<app-name>], [<role>], [<scope>] <short description>`
+
+- `app-name` — the repo/service the work is against, e.g. `mkone-api`. Infer from the current project if obvious; otherwise ask.
+- `role` — the discipline doing the work, e.g. `Backend`, `Frontend`, `DevOps`, `QA`.
+- `scope` — the nature of the engagement: `CR` (change request), `Support`, `Meeting`, `Onsite`, or similar. Ask if it isn't clear from context.
+- Example: `[mkone-api], [Backend], [CR] Add pagination to /transactions endpoint`
+
+Still calibrate the trailing description against 3–5 recent summaries from the
+same project (`jira_search.sh 'project = BTIP ORDER BY created DESC' summary /tmp/recent.jsonl`,
+then read the file) so tone and length match what the team already writes.
+
+**Timestamp/duration override:** if the summary or the user's request names an
+explicit date, time, or duration — *"Onsite visit 2026-08-10"*, *"Support call
+14:00–16:00 Aug 5"*, *"3-day workshop Aug 10–12"* — parse it and use it
+directly for start date (and due date, for ranges/durations) instead of
+"today" or the scope-based suggestion. An explicit date always wins over a guess.
 
 **Due-date suggestion by scope:**
 
@@ -159,6 +177,40 @@ result sets into chat context, `jq`/`grep` the file instead. Uses
 `/rest/api/3/search/jql` with `nextPageToken` paging (the old `startAt`-based
 `/search` endpoint returns HTTP 410). Rank-ordered JQL can repeat one issue at
 a page boundary; this script dedupes by key automatically.
+
+## Logging a work session (post-mortem → Jira)
+
+Right after a coding task or debugging session is **completed and verified**
+(tests pass, fix confirmed), proactively offer to log it:
+
+1. **Ask**: "Want me to log this session to the Jira card?" Don't post anything
+   without an explicit yes.
+2. **Ask for the card**: request the Jira board or card URL/key if it isn't
+   already known this session. A board URL alone doesn't identify one card —
+   if that's what's given, ask which specific card on that board to log
+   against. Extract the issue key (`PROJ-123`) from whatever URL is pasted.
+3. **Draft with `/post-mortem`**: invoke the post-mortem skill to produce the
+   root-cause/mechanism/fix/validation write-up for the session that just
+   happened — that skill already targets an engineer audience, which is the
+   right register for a Jira comment.
+4. **Convert to sections**: turn the post-mortem's `##` headings into a
+   `{"heading":..., "text":...}` list (see `jira_log_session.sh` below).
+5. **Show the draft, get explicit go-ahead** ("post it" / "go ahead"), then
+   post it as a comment on the card — never post without that confirmation.
+
+```bash
+~/.agents/skills/jira/scripts/jira_log_session.sh PROJ-123 <<'EOF'
+{
+  "sections": [
+    {"heading": "Root Cause", "text": "..."},
+    {"heading": "Fix", "text": "..."},
+    {"heading": "Validation", "text": "..."}
+  ]
+}
+EOF
+```
+
+Accepts either a bare issue key or a full card URL as the first argument.
 
 ## Token expiry & re-notification
 

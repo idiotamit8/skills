@@ -1,0 +1,54 @@
+#!/usr/bin/env node
+// Symlinks every <name>/SKILL.md folder in this repo into ~/.claude/skills/.
+// Run via: npx github:idiotamit8/skills
+
+const fs = require("fs");
+const path = require("path");
+const os = require("os");
+
+const repoRoot = path.resolve(__dirname, "..");
+const claudeSkillsDir = path.join(os.homedir(), ".claude", "skills");
+
+fs.mkdirSync(claudeSkillsDir, { recursive: true });
+
+const skillNames = fs
+  .readdirSync(repoRoot, { withFileTypes: true })
+  .filter((e) => e.isDirectory())
+  .map((e) => e.name)
+  .filter((name) => fs.existsSync(path.join(repoRoot, name, "SKILL.md")));
+
+if (skillNames.length === 0) {
+  console.error("No skills found (no <name>/SKILL.md folders in this repo).");
+  process.exit(1);
+}
+
+for (const name of skillNames) {
+  const src = path.join(repoRoot, name);
+  const dest = path.join(claudeSkillsDir, name);
+
+  let existing = null;
+  try {
+    existing = fs.lstatSync(dest);
+  } catch (_) {
+    // doesn't exist yet
+  }
+
+  if (existing) {
+    if (existing.isSymbolicLink() && fs.realpathSync(dest) === fs.realpathSync(src)) {
+      console.log(`already installed: ${name} -> ${dest}`);
+      continue;
+    }
+    const backup = `${dest}.bak-${Date.now()}`;
+    fs.renameSync(dest, backup);
+    console.log(`moved existing ${dest} -> ${backup}`);
+  }
+
+  try {
+    fs.symlinkSync(src, dest, "dir");
+    console.log(`installed: ${name} -> ${dest}`);
+  } catch (err) {
+    console.error(`failed to install ${name}: ${err.message}`);
+  }
+}
+
+console.log("\nDone. Start a new Claude Code session to pick up the installed skill(s).");

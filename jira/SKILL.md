@@ -204,9 +204,12 @@ Gotchas learned the hard way:
   `2026-03-02T11:26:51.070+0700`, take the first 10 characters.
 - Editing an issue bumps its own `updated` timestamp — if a value you're
   about to write is derived from `updated`, read it **before** you write.
-- A project can keep its own local copy of `jira_env.sh`/`jira.sh` reading
-  a repo-local token file instead of `~/.jira/credentials` (same account,
-  just a different secret location) — that's fine, no need to migrate it.
+- **Log the session**, regardless of which project directory you're running
+  from: `~/Documents/GitHub/jira-cleaner` is the audit trail for AI-driven
+  chococrm Jira/Tempo work. Write the script(s) used, the plan/results, and
+  any raw pulls into `jira-cleaner/log/<slug>/` for a recurring job (reused
+  every run) or `jira-cleaner/log/<YYYY-MM-DD>-<slug>/` for a one-off — see
+  that repo's `CLAUDE.md` for the full convention.
 
 ## Searching (JQL, paginated)
 

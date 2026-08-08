@@ -66,10 +66,17 @@ Pass any curl args through it.
 | List transitions | `jira.sh -s "$JIRA_BASE/rest/api/3/issue/PROJ-123/transitions"` |
 | Do a transition | `jira.sh -X POST -H "Content-Type: application/json" "$JIRA_BASE/rest/api/3/issue/PROJ-123/transitions" --data '{"transition":{"id":"31"}}'` |
 | Discover fields | `jira.sh -s "$JIRA_BASE/rest/api/3/field"` or `.../issue/PROJ-123/editmeta` |
+| Create a subtask | Same as "Create issue" plus `"parent":{"key":"PROJ-100"}` and the subtask issue-type id (see below) |
+| Log work | `jira.sh -X POST -H "Content-Type: application/json" "$JIRA_BASE/rest/api/3/issue/PROJ-123/worklog?notifyUsers=false" --data '{"timeSpentSeconds":1200,"started":"2026-08-07T09:00:00.000+0700"}'` (201 = success) |
 
 Always pass `?notifyUsers=false` on bulk edits to avoid spamming watchers.
 Split unrelated field updates into separate PUTs so one rejected field
-doesn't block the others.
+doesn't block the others. Any field that appears on the create screen
+(check `createmeta`, see below) can be set directly in the initial `POST
+/issue` call — dates, assignee, custom fields — no separate PUT needed
+afterward. Transition ids are per-project workflow, not global — always run
+"List transitions" first rather than assuming an id (e.g. `31`) carries over
+from another project.
 
 ## Opening a card (chococrm conventions)
 
@@ -165,6 +172,41 @@ Omit `sections.reproduce` entirely for non-bug cards. Omit `delivery_date_field`
 (or leave off any `delivery_date` value) so delivery date stays blank. Field
 IDs above are BTIP's; for a different chococrm project, confirm with
 `jira.sh -s "$JIRA_BASE/rest/api/3/issue/createmeta?projectKeys=<KEY>&issuetypeNames=<TYPE>&expand=projects.issuetypes.fields"` first.
+
+### Bulk & scripted operations (chococrm)
+
+For programmatic work (backfills, bulk subtask creation, worklog logging) —
+as opposed to the one-card interactive flow above — skip the confirmation
+step per item and work off a plan file instead: **collect** current state
+via `jira_search.sh` → **plan** (per issue, include a field only if it's
+currently empty) → **apply** the writes, logging pass/fail per issue.
+Re-running the same plan is safe once applied fields are excluded from it.
+
+Known custom-field ids (`customfield_*` ids are shared across the whole
+site, but a field only appears on a given project/issue-type's create/edit
+screen if `createmeta`/`editmeta` lists it — check before assuming reuse):
+
+| Meaning | Field id | Project seen on |
+|---|---|---|
+| Start date | `customfield_10427` | BTIP, PLM |
+| Due date | `duedate` (system) | all |
+| Delivery date | `customfield_10554` | BTIP, PLM |
+| Man-hours | `customfield_11314` | BTIP |
+| Point Task | `customfield_10576` | BTIP, PLM |
+| Rank (board order) | `customfield_10128` | BTIP |
+| Sprint | `customfield_10127` | BTIP |
+
+Gotchas learned the hard way:
+- `overrideScreenSecurity=true` 403s for API-token users (Connect/Forge
+  only) — don't bother with it. A plain PUT/POST still writes a custom
+  field that's off-screen per `editmeta`/`createmeta`.
+- Date fields take `YYYY-MM-DD`. To derive one from an ISO timestamp like
+  `2026-03-02T11:26:51.070+0700`, take the first 10 characters.
+- Editing an issue bumps its own `updated` timestamp — if a value you're
+  about to write is derived from `updated`, read it **before** you write.
+- A project can keep its own local copy of `jira_env.sh`/`jira.sh` reading
+  a repo-local token file instead of `~/.jira/credentials` (same account,
+  just a different secret location) — that's fine, no need to migrate it.
 
 ## Searching (JQL, paginated)
 

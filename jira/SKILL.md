@@ -254,6 +254,36 @@ EOF
 
 Accepts either a bare issue key or a full card URL as the first argument.
 
+## Tempo (time tracking app)
+
+Tempo is a separate Atlassian Marketplace app with its **own token and API**
+(`https://api.tempo.io/4`, Bearer auth) — not the same credential as Jira
+itself. If the org has Tempo installed, its worklogs are the *same*
+underlying Jira worklogs (Tempo layers billable time + custom attributes on
+top), so for plain time-logging the native "Log work" call above is simpler
+(Basic auth, no extra token, no id lookup) and shows up in Tempo too. Reach
+for Tempo's own API only when you need Tempo-only data — billable seconds,
+work attributes, cross-project Tempo reports.
+
+- **Token:** a `TEMPO_TOKEN=...` line in `~/.jira/credentials` (same file as
+  the Jira token — `jira_env.sh` exports it automatically if present).
+  Generate one in Jira under Apps → Tempo → Settings → API Integration → New
+  Token. No email needed; Tempo auth is just the bearer token.
+- **Wrapper:** `~/.agents/skills/jira/scripts/tempo.sh` (same pattern as
+  `jira.sh`, but Bearer instead of Basic auth).
+
+| Task | Call |
+|---|---|
+| List worklogs | `tempo.sh -s "https://api.tempo.io/4/worklogs?limit=20&from=2026-08-01&to=2026-08-31"` |
+| Get one worklog | `tempo.sh -s "https://api.tempo.io/4/worklogs/jira/<jiraWorklogId>"` |
+| Create a worklog | `tempo.sh -X POST -H "Content-Type: application/json" "https://api.tempo.io/4/worklogs" --data '{"issueId":20042,"authorAccountId":"<accountId>","timeSpentSeconds":1200,"startDate":"2026-08-07","startTime":"09:00:00","description":"..."}'` |
+
+Gotcha that causes a 400 almost every time: **`issueId` is the numeric Jira
+issue id, not the issue key** (`PROJ-123`). Look it up first:
+`jira.sh -s "$JIRA_BASE/rest/api/3/issue/PROJ-123?fields=id"`. `authorAccountId`
+is the same Jira `accountId` from "Who am I" above — Tempo doesn't have its
+own user identity.
+
 ## Token expiry & re-notification
 
 - If an expiry date was recorded during setup, every `source jira_env.sh`
@@ -265,9 +295,9 @@ Accepts either a bare issue key or a full card URL as the first argument.
 
 ## Security notes
 
-- The token lives only in `~/.jira/credentials` (mode 600), never in a repo,
-  never in argv, never printed. If the user is in a project directory with a
-  `.gitignore`, no extra entry is needed — the credential is outside the repo
-  entirely.
+- Both tokens (Jira and, if set, `TEMPO_TOKEN`) live only in
+  `~/.jira/credentials` (mode 600), never in a repo, never in argv, never
+  printed. If the user is in a project directory with a `.gitignore`, no
+  extra entry is needed — the credential is outside the repo entirely.
 - Never send the token anywhere but the org's own `*.atlassian.net` (or
   configured base URL) domain.

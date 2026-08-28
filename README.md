@@ -37,6 +37,13 @@ ln -s ~/skills-repo/jira ~/.claude/skills/jira   # repeat per skill you want
 - **[jira](jira/SKILL.md)** — connect Claude to Jira Cloud (per-user API token
   stored locally, never committed), then search/read/create/update/comment on/
   transition issues via the REST API. Invoke with `/jira`.
+- **[grafana](grafana/SKILL.md)** — query a self-hosted Grafana instance and
+  its Loki (logs) and Tempo (traces) datasources over the HTTP API, without a
+  browser. Token lives in the macOS Keychain, never in a repo.
+- **[pentest-scan-to-jira](pentest-scan-to-jira/SKILL.md)** — end-to-end
+  pipeline for pentesting repos with Strix and landing results as an Excel
+  tracker plus Jira epics/stories, including rate-limit handling for a Claude
+  subscription OAuth token.
 
 ## Suggested additional skills
 

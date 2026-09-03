@@ -42,8 +42,22 @@ ln -s ~/skills-repo/jira ~/.claude/skills/jira   # repeat per skill you want
   browser. Token lives in the macOS Keychain, never in a repo.
 - **[pentest-scan-to-jira](pentest-scan-to-jira/SKILL.md)** — end-to-end
   pipeline for pentesting repos with Strix and landing results as an Excel
-  tracker plus Jira epics/stories, including rate-limit handling for a Claude
-  subscription OAuth token.
+  tracker, Jira epics/stories, and/or a Confluence report tree, including
+  rate-limit handling for a Claude subscription OAuth token.
+- **[chococrm-docs](chococrm-docs/SKILL.md)** — produce ChocoCRM's official
+  house-format DOCX documents (policies, standards, procedures, evidence
+  packs) with the correct cover page, control tables and Markdown→DOCX
+  converter.
+
+## Revision history
+
+| Date | Skill | Change |
+|---|---|---|
+| 2026-09-03 | chococrm-docs | Added — house DOCX template, style rules, Markdown→DOCX converter |
+| 2026-09-03 | pentest-scan-to-jira | Added optional Confluence posting phase; hardened secret redaction (Discord-token shape, long hex runs, JSON-escaped values, Azure connection strings) |
+| 2026-08-28 | grafana, pentest-scan-to-jira | Published to repo |
+| 2026-08-08 | jira | Added Tempo app support, subtask/worklog/bulk patterns, jira-cleaner audit-trail routing |
+| 2026-07-31 | jira | Initial skill added; npx installer; companion-skill suggestions |
 
 ## Suggested additional skills
 

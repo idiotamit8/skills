@@ -211,6 +211,68 @@ Gotchas learned the hard way:
   every run) or `jira-cleaner/log/<YYYY-MM-DD>-<slug>/` for a one-off — see
   that repo's `CLAUDE.md` for the full convention.
 
+## mng-point: parsing a manager's point/subtask shorthand (chococrm)
+
+Managers sometimes paste a flat list instead of a structured request, e.g.:
+
+```
+NT
+[point]
+- https://chococard.atlassian.net/browse/BNT-4406 45m
+- https://chococard.atlassian.net/browse/BNT-4398 45m
+
+[point,subtask]
+https://chococard.atlassian.net/browse/BNT-4408
+- [support] Config seq privilege category 0.5Hr
+```
+
+How to parse it:
+
+- A team/person heading line (e.g. "NT", "Dhip") is just a grouping label —
+  not a field to set anywhere.
+- **`[point]`** + a bare issue link + a duration = **backfill only, no new
+  subtask.** That link already *is* the card being logged for — typically
+  already a Sub-task or Task, already Done, with an existing worklog whose
+  `timespent` matches the stated duration exactly (check this — it's the
+  tell that confirms "backfill" rather than "create"). Just set Man-hours
+  and Point Task on that same card.
+- **`[point,subtask]`** (equivalently a bullet tagged `[Subtask]`) + a parent
+  issue link followed by bulleted `<title> <duration>` lines = **create a
+  new Sub-task** under that parent for each bullet, assigned to the person
+  named at the top of the message. "The mentioned parent" is normally the
+  link line the bullets are grouped under — but also check the bullet text
+  itself for an explicit issue key (e.g. "from BTIP-2614 Drop history...")
+  since that can be the *actual* intended parent even when grouped under a
+  different heading link (an Epic, say). If the two disagree, ask which one
+  wins rather than silently picking.
+- Duration shorthand: `45m` = 0.75h, `0.5Hr`/`1Hr`/`2Hr` = literal hours.
+  This value is **Man-hours** (`customfield_11314`).
+- **Point Task (`customfield_10576`) is NOT the same number as Man-hours.**
+  It's a coarser effort/complexity estimate. This team's stated conversion:
+  **1 hour ≈ 2–3 points** (use the midpoint, 2.5×, rounded), cross-checked
+  against "1 new API ≈ 4–6 points". Compute `point_task = round(man_hours *
+  2.5)` and show the resulting table for confirmation before writing —
+  don't assume the fields are equal just because other flows in this repo
+  (see `jira-cleaner`'s `fill-manhours` skill) copy one into the other —
+  that's backfilling a value that's already known to be shared, not sizing
+  brand-new work from scratch.
+- `[support]` / `[Support]`-tagged items have a **minimum Point Task of
+  2**, even when the hours-based formula rounds lower.
+- Drop any `<@numericid>` mention tag pasted into the text — it's a
+  Discord-style mention, not meaningful inside Jira. Ask who it refers to
+  rather than pasting the raw ID into a field.
+- This site **does** allow a Sub-task to be created with an Epic as its
+  parent (confirmed via the API, even though that's non-standard Jira
+  hierarchy) — don't assume it needs redirecting to a child Story unless
+  the user says so; try it and report back if it's ever rejected.
+- **Nickname → accountId when `/user/search` and `/user/picker` come up
+  empty** (common for Thai nicknames not in `displayName`): find a card the
+  person is already known to be on and read its `assignee` block instead.
+- Always show the full backfill/create table (cards, titles, hours, points)
+  and get an explicit go-ahead before writing — this is a multi-card,
+  team-visible bulk operation, same rule as the interactive card-creation
+  flow above.
+
 ## Searching (JQL, paginated)
 
 ```bash

@@ -53,6 +53,7 @@ ln -s ~/skills-repo/jira ~/.claude/skills/jira   # repeat per skill you want
 
 | Date | Skill | Change |
 |---|---|---|
+| 2026-09-10 | jira | Added manager point/subtask shorthand parsing (backfill vs. create, Man-hours vs. Point Task conversion) |
 | 2026-09-03 | chococrm-docs | Added — house DOCX template, style rules, Markdown→DOCX converter |
 | 2026-09-03 | pentest-scan-to-jira | Added optional Confluence posting phase; hardened secret redaction (Discord-token shape, long hex runs, JSON-escaped values, Azure connection strings) |
 | 2026-08-28 | grafana, pentest-scan-to-jira | Published to repo |

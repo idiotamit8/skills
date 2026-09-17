@@ -48,11 +48,16 @@ ln -s ~/skills-repo/jira ~/.claude/skills/jira   # repeat per skill you want
   house-format DOCX documents (policies, standards, procedures, evidence
   packs) with the correct cover page, control tables and Markdown→DOCX
   converter.
+- **[buddy](buddy/SKILL.md)** — delegate a task to a background subagent
+  running under its own, separate Claude subscription (per-user OAuth token
+  stored locally, never committed), with two-way follow-ups and per-response
+  cost reported in Thai Baht. Invoke with `/buddy`.
 
 ## Revision history
 
 | Date | Skill | Change |
 |---|---|---|
+| 2026-09-17 | buddy | Added — delegates to a second Claude subscription via `claude setup-token`, `~/.buddy/credentials` (chmod 600), `--model`/`--effort` passthrough with saved defaults (`claude-sonnet-4-6`/`high`), per-response cost in THB (fixed 1 USD = 32 THB). |
 | 2026-09-10 | jira | Added manager point/subtask shorthand parsing (backfill vs. create, Man-hours vs. Point Task conversion) |
 | 2026-09-03 | chococrm-docs | Added — house DOCX template, style rules, Markdown→DOCX converter |
 | 2026-09-03 | pentest-scan-to-jira | Added optional Confluence posting phase; hardened secret redaction (Discord-token shape, long hex runs, JSON-escaped values, Azure connection strings) |
